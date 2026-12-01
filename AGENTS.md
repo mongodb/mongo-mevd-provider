@@ -5,7 +5,7 @@ The MongoDB provider for [Microsoft.Extensions.VectorData](https://learn.microso
 
 ## Tech Stack
 - Single source project (`src/MongoDB/`) packaged as `MongoDB.VectorData` on NuGet.
-- **Multi-target**: `net10.0`, `net8.0`, `netstandard2.1`, `net472`. AOT-compatible on `net8.0`+ (`IsAotCompatible=true`), guarded with `[RequiresDynamicCode]` / `[RequiresUnreferencedCode]` on the non-dynamic paths. `netstandard2.1` and `net472` rely on shims under `src/LegacySupport/` for `[RequiresDynamicCode]`, `[CallerArgumentExpression]`, `System.Index/Range`, `UnreachableException`, `IsExternalInit`.
+- **Multi-target**: `net11.0`, `net10.0`, `net8.0`, `net472` (the current STS release, the last two LTS releases, and .NET Framework; no `netstandard` targets). Add the next STS/LTS and drop the oldest LTS as .NET releases roll over. AOT-compatible on `net8.0`+ (`IsAotCompatible=true`), guarded with `[RequiresDynamicCode]` / `[RequiresUnreferencedCode]` on the non-dynamic paths. `net472` relies on shims under `src/LegacySupport/` for `[RequiresDynamicCode]`, `[CallerArgumentExpression]`, `System.Index/Range`, `UnreachableException`, `IsExternalInit`. The shims are wired in `eng/LegacySupport.props`.
 - **MEVD and AI abstractions** are pinned in `Directory.Packages.props`: `Microsoft.Extensions.VectorData.Abstractions`, `Microsoft.Extensions.AI.Abstractions`, `Microsoft.Extensions.VectorData.ConformanceTests` (test-only). The C# driver is pinned via `MongoDB.Driver`. Transitive pins `SharpCompress` / `Snappier` override vulnerable versions the driver brings in.
 - `<Nullable>enable</Nullable>` everywhere via `Directory.Build.props`. `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` — every analyzer warning fails the build.
 - `<ImplicitUsings>enable</ImplicitUsings>` — don't add redundant `using System;` lines to new files in `src/`.
@@ -14,20 +14,21 @@ The MongoDB provider for [Microsoft.Extensions.VectorData](https://learn.microso
 
 ## Project Structure
 - `src/MongoDB/` — the provider. **Flat** (no subdirectories) — area boundaries are file-based, not folder-based; see per-file groupings in `src/MongoDB/AGENTS.md`.
-- `src/LegacySupport/` — compiler-attribute / BCL shims so `netstandard2.1` and `net472` can compile annotations and types added in later runtimes.
+- `src/LegacySupport/` — compiler-attribute / BCL shims so `net472` can compile annotations and types added in later runtimes.
 - `test/MongoDB.UnitTests/` — fast unit tests that don't touch MongoDB (mapping, filter translation, DI registration).
 - `test/MongoDB.ConformanceTests/` — MEVD's standard provider-conformance suite plus MongoDB-specific tests (BSON mapping, hybrid search, key types). Requires a real MongoDB Atlas-search-capable server (Atlas Local container by default).
 
 ## Editing
 - All `src/` code obeys `<Nullable>enable</Nullable>` — annotate new types accordingly.
 - `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`: a new analyzer warning fails the build. If you must suppress, scope the suppression as narrowly as possible (file-level `#pragma warning disable X` with a matching `restore`, or a `[SuppressMessage]` with justification).
-- Conditional code across target frameworks uses the BCL-defined `NET` symbol (i.e. `#if NET` for `net8.0`/`net10.0`, the implicit `else` covers `netstandard2.1` and `net472`). Patterns to watch for: `DateOnly` is gated `#if NET`; `connection.DisposeAsync` vs `connection.Dispose` likewise; `[ModuleInitializer]` is shimmed on the legacy targets via `src/LegacySupport/`.
+- Conditional code across target frameworks uses the BCL-defined `NET` symbol (i.e. `#if NET` for `net8.0`/`net10.0`/`net11.0`, the implicit `else` covers `net472`). Patterns to watch for: `DateOnly` is gated `#if NET`; `connection.DisposeAsync` vs `connection.Dispose` likewise; `[ModuleInitializer]` is shimmed on the legacy targets via `src/LegacySupport/`.
 - AOT-compat: methods that use reflection-driven BSON serialization (`MongoCollection<TKey, TRecord>` non-dynamic ctor, `MongoVectorStore.GetCollection<TKey, TRecord>`, all `AddMongoCollection<TRecord>` and `AddMongoVectorStore` overloads, `MongoServiceCollectionExtensions` extension methods registering them) carry `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. The dynamic path (`MongoDynamicCollection` / `GetDynamicCollection`) is the trim-/AOT-safe alternative — do not add reflection without the attributes, and don't drop the attributes from existing methods.
 - Preserve any file BOM you find. New files don't need one.
 
 ## Versioning conventions
-This is a **preview** package (`<Version>1.0.0-preview.1</Version>` in `src/MongoDB/MongoDB.csproj`). API surface is allowed to change, but every break should still be conscious — particularly anything in MEVD-abstraction overrides (whose shapes are dictated by MEVD itself), DI-extension signatures, public option-class properties / defaults, and observable BSON shape (storage names, key element name `_id`, vector serialization). Treat as breaks:
+This is a **preview** package (`<Version>1.0.0-preview.1</Version>` in `src/MongoDB/MongoDB.csproj`). API surface is allowed to change, but every break should still be conscious — particularly anything in MEVD-abstraction overrides (whose shapes are dictated by MEVD itself), DI-extension signatures, public option-class properties / defaults, and observable BSON shape (storage names, key element name `_id`, vector serialization). Record every break in `docs/breaking-changes.md` (which is written relative to the previously published `Microsoft.SemanticKernel.Connectors.MongoDB` package, until this package has its own releases). Treat as breaks:
 
+- Adding or removing a target framework in `src/MongoDB/MongoDB.csproj`.
 - Public API signature, default, or visibility changes on `MongoVectorStore`, `MongoCollection<TKey, TRecord>`, `MongoDynamicCollection`, `MongoVectorStoreOptions`, `MongoCollectionOptions`, `MongoServiceCollectionExtensions`.
 - Behavior changes that alter persisted-document shape: storage-name policy, the `_id` ↔ data-model-key mapping in `MongoMapper`, Guid representation (standard via the convention in `MongoMapper`), vector serialization shape.
 - Default-value changes in `MongoCollectionOptions` (`VectorIndexName`, `FullTextSearchIndexName`, `MaxRetries`, `DelayInMilliseconds`, `NumCandidates`).
@@ -77,7 +78,7 @@ These reviewers have no per-area `AGENTS.md`; they apply a single lens across th
 | Concern | Reviewer |
 |---|---|
 | Public API / breaking changes (signatures, defaults, visibility, behavior of unchanged signatures, persisted-document shape) | `api-stability-reviewer` |
-| MEVD abstraction compliance (correct override shape on `VectorStore` / `VectorStoreCollection<TKey, TRecord>` / `IKeywordHybridSearchable<TRecord>`); multi-target hygiene (`net10`/`net8`/`netstandard2.1`/`net472`, AOT/trim attributes); driver-version compatibility | `mevd-conformance-reviewer` |
+| MEVD abstraction compliance (correct override shape on `VectorStore` / `VectorStoreCollection<TKey, TRecord>` / `IKeywordHybridSearchable<TRecord>`); multi-target hygiene (`net11`/`net10`/`net8`/`net472`, AOT/trim attributes); driver-version compatibility | `mevd-conformance-reviewer` |
 | Security — credential redaction in connection strings, no hardcoded credentials, TLS surfaces, no exception messages that leak connection strings or KMS material | `security-reviewer` |
 
 ## PR-summary reviewer (external PR mode only)

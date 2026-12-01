@@ -45,6 +45,6 @@ dotnet add "$TESTS_PROJECT" package "MongoDB.VectorData" -v "$PACKAGE_VERSION"
 
 echo "Run tests: $TESTS_PROJECT"
 TESTCONTAINERS_RYUK_DISABLED=true \
-  dotnet test "$TESTS_PROJECT" -c Release --framework net10.0 \
+  dotnet test "$TESTS_PROJECT" -c Release --framework net11.0 \
   --results-directory "./artifacts/test-results/smoke" \
   --logger "junit;LogFileName=TEST_{assembly}.xml;FailureBodyFormat=Verbose" --logger "console;verbosity=normal"

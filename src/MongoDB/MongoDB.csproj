@@ -4,7 +4,7 @@
     <Version>1.0.0-preview.1</Version>
     <AssemblyName>MongoDB.VectorData</AssemblyName>
     <RootNamespace>$(AssemblyName)</RootNamespace>
-    <TargetFrameworks>net10.0;net8.0;netstandard2.1;net472</TargetFrameworks>
+    <TargetFrameworks>net11.0;net10.0;net8.0;net472</TargetFrameworks>
     <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
 
     <Title>MongoDB provider for Microsoft.Extensions.VectorData</Title>

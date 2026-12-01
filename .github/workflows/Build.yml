@@ -32,10 +32,10 @@ jobs:
         run: dotnet build ./MongoDB.VectorData.slnx --configuration Release --no-restore
 
       - name: Run unit tests
-        run: dotnet test ./test/MongoDB.UnitTests/MongoDB.UnitTests.csproj --configuration Release --framework net10.0 --no-build --logger "console;verbosity=normal"
+        run: dotnet test ./test/MongoDB.UnitTests/MongoDB.UnitTests.csproj --configuration Release --framework net11.0 --no-build --logger "console;verbosity=normal"
 
       - name: Run conformance tests
-        run: dotnet test ./test/MongoDB.ConformanceTests/MongoDB.ConformanceTests.csproj --configuration Release --framework net10.0 --no-build --logger "console;verbosity=normal"
+        run: dotnet test ./test/MongoDB.ConformanceTests/MongoDB.ConformanceTests.csproj --configuration Release --framework net11.0 --no-build --logger "console;verbosity=normal"
 
       - name: Pack
         run: dotnet pack ./src/MongoDB/MongoDB.csproj --configuration Release --no-build --output ./artifacts/packages
