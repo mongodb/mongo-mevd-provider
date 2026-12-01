@@ -24,5 +24,5 @@ if [ "$TEST_SUITE" = "conformance" ]; then
   # Evergreen hosts are ephemeral, so the Testcontainers resource reaper (an extra image pull) isn't needed.
   TESTCONTAINERS_RYUK_DISABLED=true \
     dotnet test ./test/MongoDB.ConformanceTests/MongoDB.ConformanceTests.csproj -c "${BUILD_CONFIGURATION}" --no-build \
-    --framework net10.0 --results-directory "${results_dir}/conformance" "${logger_args[@]}"
+    --framework net11.0 --results-directory "${results_dir}/conformance" "${logger_args[@]}"
 fi

@@ -21,7 +21,7 @@ Out: anything that needs an actual Atlas-search index, real `$vectorSearch` / `$
 - **Sync over async in arrangement only.** Test bodies are `async Task` whenever a method-under-test is async (which is most of `MongoCollection`). Use `await` rather than `.Result` / `.GetAwaiter().GetResult()`.
 - **Single MEVD-namespace alias.** When the test needs both `Microsoft.Extensions.VectorData.VectorSearchOptions<T>` and a local `VectorSearchOptions`, the existing pattern is `using MEVD = Microsoft.Extensions.VectorData;` and full-qualifying with `MEVD.VectorSearchOptions<T>`.
 - **`InternalsVisibleTo`.** `MongoDB.VectorData.UnitTests` is in the `InternalsVisibleTo` list on the main project (see `src/MongoDB/MongoDB.csproj`). Internals are reachable; use them deliberately — preferring public surface where it covers the case, so unit tests can serve as documentation for the public API.
-- **Frameworks.** Unit tests target `net10.0` only (see `test/Directory.Build.props` / `MongoDB.UnitTests.csproj`). The provider multi-targets `net10`/`net8`/`netstandard2.1`/`net472` but the unit-test suite exercises the runtime-current behavior.
+- **Frameworks.** Unit tests target `net11.0` only (see `test/Directory.Build.props` / `MongoDB.UnitTests.csproj`). The provider multi-targets `net11`/`net10`/`net8`/`net472` but the unit-test suite exercises the runtime-current behavior.
 
 ## Common pitfalls
 

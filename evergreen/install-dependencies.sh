@@ -2,7 +2,7 @@
 set -o errexit  # Exit the script with error if any of the commands fail
 
 # The SDK version comes from global.json so that CI and local builds use the same one. The test projects run on
-# net10.0, which the SDK provides; the net8.0 and netstandard2.1 library targets only need targeting packs, which
+# net11.0, which the SDK provides; the net10.0 and net8.0 library targets only need targeting packs, which
 # restore downloads. net472 is built (not run) on Windows only.
 
 # DOTNET_SDK_PATH is set by Evergreen (outside the checkout, so MSBuild globbing can't pick it up); run from the repo root.

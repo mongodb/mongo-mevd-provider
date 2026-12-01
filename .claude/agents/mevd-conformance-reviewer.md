@@ -1,6 +1,6 @@
 ---
 name: mevd-conformance-reviewer
-description: Cross-cutting reviewer for MEVD-abstraction compliance and multi-target hygiene. Runs on every branch review to check that VectorStore / VectorStoreCollection / IKeywordHybridSearchable overrides have the right shape, MEVD provider-services types (CollectionModelBuilder, FilterTranslatorBase, PropertyModel subtypes, RecordRetrievalOptions / VectorSearchOptions / HybridSearchOptions) are used correctly, and that code builds across net10.0 / net8.0 / netstandard2.1 / net472 with the right AOT/trim attribution.
+description: Cross-cutting reviewer for MEVD-abstraction compliance and multi-target hygiene. Runs on every branch review to check that VectorStore / VectorStoreCollection / IKeywordHybridSearchable overrides have the right shape, MEVD provider-services types (CollectionModelBuilder, FilterTranslatorBase, PropertyModel subtypes, RecordRetrievalOptions / VectorSearchOptions / HybridSearchOptions) are used correctly, and that code builds across net11.0 / net10.0 / net8.0 / net472 with the right AOT/trim attribution.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -16,12 +16,14 @@ External references:
 - [`Microsoft.Extensions.VectorData.Abstractions` NuGet](https://www.nuget.org/packages/Microsoft.Extensions.VectorData.Abstractions/) — pinned via `Microsoft.Extensions.VectorData.Abstractions` in `Directory.Packages.props`.
 
 Target-framework matrix (from `src/MongoDB/MongoDB.csproj`):
-- `net10.0` — primary, AOT-compatible (`IsAotCompatible = true`).
-- `net8.0` — AOT-compatible.
-- `netstandard2.1` — legacy, uses shims from `src/LegacySupport/` for newer BCL attributes (`[RequiresDynamicCode]`, `[CallerArgumentExpression]`, `System.Index/Range`, `UnreachableException`, `IsExternalInit`).
-- `net472` — full-framework legacy, same shim set.
+- `net11.0` — current STS, AOT-compatible (`IsAotCompatible = true`).
+- `net10.0` — LTS, AOT-compatible.
+- `net8.0` — oldest LTS, AOT-compatible.
+- `net472` — full-framework legacy; uses shims from `src/LegacySupport/` for newer BCL attributes (`[RequiresDynamicCode]`, `[CallerArgumentExpression]`, `System.Index/Range`, `UnreachableException`, `IsExternalInit`).
 
-The implicit `NET` define constant is true for `net8.0` / `net10.0`; the implicit `NETFRAMEWORK` is true for `net472`. `netstandard2.1` matches neither, so `#if NET` / `#else` covers (`net8`+) vs (`ns2.1` + `net472`). Use `#if NET10_0_OR_GREATER` for net10-only branches.
+There are no `netstandard` targets (matching MongoDB C# Driver v4, which dropped them). Don't reintroduce one.
+
+The implicit `NET` define constant is true for `net8.0` / `net10.0` / `net11.0`; the implicit `NETFRAMEWORK` is true for `net472`. So `#if NET` / `#else` covers (`net8`+) vs `net472`. Use `#if NET10_0_OR_GREATER` / `NET11_0_OR_GREATER` for branches that need newer APIs.
 
 ## Review focus — MEVD abstraction compliance
 
@@ -53,16 +55,16 @@ The implicit `NET` define constant is true for `net8.0` / `net10.0`; the implici
 
 ## Review focus — multi-target hygiene
 
-- **`#if NET` / `#else` discipline.** The runtime-current build (`net8.0` / `net10.0`) uses modern BCL features; `netstandard2.1` / `net472` need shims or workarounds:
+- **`#if NET` / `#else` discipline.** The runtime-current build (`net8.0` / `net10.0` / `net11.0`) uses modern BCL features; `net472` needs shims or workarounds:
   - `DateOnly` is `#if NET` everywhere it appears (`MongoFilterTranslator`'s rejection list, `MongoModelBuilder.IsDataPropertyTypeValid`'s message string, `MongoDynamicMapper.GetDataPropertyValue`'s switch arms, `MongoDataTypeTests` overrides).
   - `connection.DisposeAsync()` (used in `VectorStoreErrorHandler`) is `#if NET`; the legacy targets fall back to `connection.Dispose()`.
-  - `IAsyncEnumerable` round-trip patterns and `await using` work on `netstandard2.1` via the shim package, but **be cautious about new BCL APIs** — anything added in `net8`+ that's not in `netstandard2.1` needs guarding.
-  - Conformance test overrides use `#if !NETFRAMEWORK` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains`) and `#if NET10_0_OR_GREATER` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains_with_null_comparer`) — the test project targets `net10.0` only, but it inherits from upstream MEVD test bases which are multi-targeted, so the test project still sees `NETFRAMEWORK` (when not built against it; just absent) and `NET10_0_OR_GREATER` markers.
+  - `IAsyncEnumerable` round-trip patterns and `await using` work on `net472` via the shim package, but **be cautious about new BCL APIs** — anything added after `net8` needs a `#if NET9_0_OR_GREATER` / `NET10_0_OR_GREATER` guard (`net8.0` is a target) and anything not in `net472` needs `#if NET`.
+  - Conformance test overrides use `#if !NETFRAMEWORK` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains`) and `#if NET10_0_OR_GREATER` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains_with_null_comparer`) — the test project targets `net11.0` only, but it inherits from upstream MEVD test bases which are multi-targeted, so the test project still sees `NETFRAMEWORK` (when not built against it; just absent) and `NET10_0_OR_GREATER` markers.
 - **AOT/trim attribution.**
   - `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]` on every reflection-driven entry point: `MongoCollection<TKey, TRecord>` public ctor pair (the typed ones — the `internal` ctor that takes a model factory doesn't need it because the factory is the caller's problem), `MongoVectorStore.GetCollection<TKey, TRecord>`, every `AddMongoVectorStore` / `AddMongoCollection<TRecord>` overload in `MongoServiceCollectionExtensions`.
   - **The dynamic path (`MongoDynamicCollection`, `MongoDynamicMapper`, `MongoVectorStore.GetDynamicCollection`) does *not* carry these attributes** — it's the AOT-safe alternative. Don't slap the attributes on it.
   - Message text on the attributes points users to the dynamic collection. Keep the messages consistent with `VectorDataStrings.NonDynamicCollectionWithDictionaryNotSupported(...)` and `VectorDataStrings.GetCollectionWithDictionaryNotSupported`.
-  - `<IsAotCompatible>` is gated `Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"`. Don't remove the condition — `netstandard2.1` / `net472` aren't AOT-compatible at the runtime level.
+  - `<IsAotCompatible>` is gated `Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"`. Don't remove the condition — `net472` isn't AOT-compatible at the runtime level.
 - **`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`.** Even one analyzer warning blocks the build. New code must not introduce warnings on any target framework. If a warning is genuinely unavoidable, scope a `#pragma warning disable` as narrowly as possible (with a matching `restore`) and document why in a comment.
 - **`<Nullable>enable</Nullable>`** repo-wide via `Directory.Build.props`. Nullable-aware code must compile cleanly under nullability across all four targets — the legacy targets occasionally have less-precise BCL annotations, so guarded null patterns may need `!` or local annotations. Don't suppress `CS86xx` warnings reflexively — investigate the call site.
 - **`InternalsVisibleTo` is set up for `MongoDB.VectorData.UnitTests` and `MongoDB.VectorData.ConformanceTests` and `DynamicProxyGenAssembly2`.** A new test project would need a matching entry; conversely, don't add `InternalsVisibleTo` for anything else without a clear reason.
@@ -76,7 +78,7 @@ The implicit `NET` define constant is true for `net8.0` / `net10.0`; the implici
 ## Pass discipline
 
 - Emit at most 5 findings per pass; prioritize `[blocking]` > `[substantive]` > `[nit]`. If you have more than 5 candidates, drop the lowest-severity ones — do not pad the list with extra nits.
-- Do not run tests in this pass. If a multi-EF-style "build under every target" check is useful, tag `[external-action]` and describe `dotnet build -f net10.0` / `-f net8.0` / `-f netstandard2.1` / `-f net472` invocations.
+- Do not run tests in this pass. If a multi-EF-style "build under every target" check is useful, tag `[external-action]` and describe `dotnet build -f net11.0` / `-f net10.0` / `-f net8.0` / `-f net472` invocations.
 - The read-only checks worth running every pass:
   1. `git -C "<diff-repo>" grep -n '#if ' src/MongoDB/` — every conditional compilation directive in the diff's scope. Anything new should have an obvious target-framework rationale.
   2. `git -C "<diff-repo>" grep -n 'RequiresUnreferencedCode\|RequiresDynamicCode' src/MongoDB/` — every AOT/trim attribute. A missing one on a new reflection-using public method is a regression.

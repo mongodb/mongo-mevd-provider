@@ -27,7 +27,7 @@ Two things, in order:
    - What functional area(s) the PR touches: Collection lifecycle / Mapping / Search / Public API / Conformance tests / test infrastructure, plus cross-cutters (API stability, MEVD conformance & multi-target hygiene, security) where relevant.
    - What the change actually does at a behavioral level (not file-by-file — synthesize across the diff).
    - The stated motivation from the PR body / linked issue, if any.
-   - Scope and shape: bug fix vs feature vs refactor vs docs; size in rough terms (one-line fix, focused change, sprawling); whether tests accompany the code change; whether the multi-target matrix (`net10`/`net8`/`netstandard2.1`/`net472`) is plausibly preserved.
+   - Scope and shape: bug fix vs feature vs refactor vs docs; size in rough terms (one-line fix, focused change, sprawling); whether tests accompany the code change; whether the multi-target matrix (`net11`/`net10`/`net8`/`net472`) is plausibly preserved.
 
 2. **Judge the change.** A short paragraph (3–6 sentences) covering:
    - Is the problem real and worth fixing? (If the PR body claims a bug, does the diff actually demonstrate the bug existed?)
