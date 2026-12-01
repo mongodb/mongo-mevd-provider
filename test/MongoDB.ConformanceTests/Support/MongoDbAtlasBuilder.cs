@@ -22,7 +22,7 @@ internal sealed class MongoDbAtlasBuilder : ContainerBuilder<MongoDbAtlasBuilder
         : base(resourceConfiguration)
         => this.DockerResourceConfiguration = resourceConfiguration;
 
-    protected override ContainerConfiguration DockerResourceConfiguration { get; }
+    protected override IContainerConfiguration DockerResourceConfiguration { get; }
 
     public override MongoDbAtlasContainer Build()
     {
