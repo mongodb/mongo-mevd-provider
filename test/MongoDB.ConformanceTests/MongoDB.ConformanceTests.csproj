@@ -4,6 +4,8 @@
     <AssemblyName>MongoDB.VectorData.ConformanceTests</AssemblyName>
     <RootNamespace>$(AssemblyName)</RootNamespace>
     <TargetFrameworks>net10.0;$(NetFrameworkTfm)</TargetFrameworks>
+    <!-- xUnit v3 test projects must be executables; net472 does not default to Exe like modern .NET does. -->
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <ItemGroup>
