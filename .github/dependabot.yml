@@ -13,6 +13,14 @@ updates:
         patterns:
           - "xunit"
           - "xunit.*"
+    ignore:
+      # xunit.v3 4.x runs on Microsoft Testing Platform v2 and needs `dotnet test` moved to MTP mode, and
+      # JunitXml.TestLogger 8.x only supports MTP v2 (it fails to build against xunit.v3 3.x). Take both
+      # together as a deliberate migration, not as separate Dependabot bumps.
+      - dependency-name: "xunit.v3"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "JunitXml.TestLogger"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
