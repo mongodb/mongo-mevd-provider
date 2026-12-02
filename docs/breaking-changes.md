@@ -16,6 +16,7 @@ here (see "Versioning conventions" in [`AGENTS.md`](../AGENTS.md)).
 | NuGet package ID | `Microsoft.SemanticKernel.Connectors.MongoDB` | `MongoDB.VectorData` |
 | Assembly name | `Microsoft.SemanticKernel.Connectors.MongoDB` | `MongoDB.VectorData` |
 | Namespace of the public types | `Microsoft.SemanticKernel.Connectors.MongoDB` | `MongoDB.VectorData` |
+| Strong-name public key token | `f300afd708cefcd3` (Microsoft) | `94992a530f44e321` (MongoDB, the same key as `MongoDB.Driver`) |
 
 **What to do.** Replace the package reference, and replace
 `using Microsoft.SemanticKernel.Connectors.MongoDB;` with `using MongoDB.VectorData;`. Code

@@ -14,9 +14,9 @@
   <Import Project="$(MSBuildThisFileDirectory)..\..\eng\LegacySupport.props" />
 
   <ItemGroup>
-    <InternalsVisibleTo Include="MongoDB.VectorData.UnitTests" />
-    <InternalsVisibleTo Include="MongoDB.VectorData.ConformanceTests" />
-    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    <InternalsVisibleTo Include="MongoDB.VectorData.UnitTests" Key="$(MongoPublicKey)" />
+    <InternalsVisibleTo Include="MongoDB.VectorData.ConformanceTests" Key="$(MongoPublicKey)" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" Key="$(CastleDynamicProxyPublicKey)" />
   </ItemGroup>
 
   <ItemGroup>
