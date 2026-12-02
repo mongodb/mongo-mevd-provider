@@ -4,10 +4,9 @@ This repo contains the MongoDB provider for [Microsoft.Extensions.VectorData](ht
 
 ## Tracking issues
 
-Before starting work on a bug fix or feature, open an issue, or comment on an existing one, and wait for guidance from
-the team, so you don't build something that won't be accepted. A typo fix doesn't need an issue.
-
-<!-- TODO: Jira project and commit-message convention. -->
+Issues are tracked in the [CSHARP project in Jira](https://jira.mongodb.org/projects/CSHARP/issues/). Before starting
+work on a bug fix or feature, check for an existing issue and read its discussion, or create one, and wait for guidance
+from the team, so you don't build something that won't be accepted. A typo fix doesn't need an issue.
 
 ## Building and testing
 

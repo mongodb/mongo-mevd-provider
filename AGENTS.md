@@ -58,6 +58,7 @@ The provider implements MEVD's async surface (every `VectorStoreCollection<TKey,
 
 ## Commit and PR conventions
 - The `AssemblyName` and `RootNamespace` are both `MongoDB.VectorData` — keep `using` directives consistent.
+- Issues are tracked in Jira's CSHARP project (see `CONTRIBUTING.md`).
 - No JIRA-prefix convention for commits (unlike the EF Core provider's `EF-NNNN:`). PRs are squash-merged with a concise descriptive subject; GitHub appends `(#N)`.
 
 ## Functional areas
