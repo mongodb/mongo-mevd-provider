@@ -6,6 +6,7 @@ The MongoDB provider for [Microsoft.Extensions.VectorData](https://learn.microso
 ## Tech Stack
 - Single source project (`src/MongoDB/`) packaged as `MongoDB.VectorData` on NuGet.
 - **Multi-target**: `net11.0`, `net10.0`, `net8.0`, `net472` (the current STS release, the last two LTS releases, and .NET Framework; no `netstandard` targets). Add the next STS/LTS and drop the oldest LTS as .NET releases roll over. AOT-compatible on `net8.0`+ (`IsAotCompatible=true`), guarded with `[RequiresDynamicCode]` / `[RequiresUnreferencedCode]` on the non-dynamic paths. `net472` relies on shims under `src/LegacySupport/` for `[RequiresDynamicCode]`, `[CallerArgumentExpression]`, `System.Index/Range`, `UnreachableException`, `IsExternalInit`. The shims are wired in `eng/LegacySupport.props`.
+- **Strong-named**: every assembly, tests included, is signed with `MongoDB.Driver.snk` (the C# driver's key; token `94992a530f44e321`) via the root `Directory.Build.props`. On `net472` a strong-named assembly can only reference strong-named assemblies, so a new unsigned dependency fails the build with CS8002 (an error under `TreatWarningsAsErrors`). `InternalsVisibleTo` items need `Key="$(MongoPublicKey)"`.
 - **MEVD and AI abstractions** are pinned in `Directory.Packages.props`: `Microsoft.Extensions.VectorData.Abstractions`, `Microsoft.Extensions.AI.Abstractions`, `Microsoft.Extensions.VectorData.ConformanceTests` (test-only). The C# driver is pinned via `MongoDB.Driver`. Transitive pins `SharpCompress` / `Snappier` override vulnerable versions the driver brings in.
 - `<Nullable>enable</Nullable>` everywhere via `Directory.Build.props`. `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` — every analyzer warning fails the build.
 - `<ImplicitUsings>enable</ImplicitUsings>` — don't add redundant `using System;` lines to new files in `src/`.
@@ -30,6 +31,8 @@ This is a **preview** package (`<Version>1.0.0-preview.1</Version>` in `src/Mong
 
 - Adding or removing a target framework in `src/MongoDB/MongoDB.csproj`.
 - Changing or removing the strong-name key (`MongoDB.Driver.snk`, wired in `Directory.Build.props`) — it is part of the assembly identity.
+
+`AssemblyVersion` deliberately follows the package version (1.1.0 → 1.1.0.0), as in `MongoDB.Driver`; don't pin it to the major version. Pinning (as EF6 did with 6.0.0.0) avoids binding redirects on .NET Framework, but makes it impossible to tell which build is loaded and is a worse experience overall. .NET Framework consumers use binding redirects, which they already need for the driver.
 - Public API signature, default, or visibility changes on `MongoVectorStore`, `MongoCollection<TKey, TRecord>`, `MongoDynamicCollection`, `MongoVectorStoreOptions`, `MongoCollectionOptions`, `MongoServiceCollectionExtensions`.
 - Behavior changes that alter persisted-document shape: storage-name policy, the `_id` ↔ data-model-key mapping in `MongoMapper`, Guid representation (standard via the convention in `MongoMapper`), vector serialization shape.
 - Default-value changes in `MongoCollectionOptions` (`VectorIndexName`, `FullTextSearchIndexName`, `MaxRetries`, `DelayInMilliseconds`, `NumCandidates`).
