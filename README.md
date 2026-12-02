@@ -63,6 +63,10 @@ the full test matrix, including `net472` on Windows, and publishes a release to 
 
 Guidance for coding agents (and a useful overview for people) is in [AGENTS.md](AGENTS.md).
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [MIT](LICENSE)
