@@ -15,11 +15,8 @@ using MongoDB.Driver;
 namespace MongoDB.VectorData;
 
 /// <summary>
-/// Class for accessing the list of collections in a MongoDB vector store.
+/// A vector store backed by a MongoDB database. Each collection is a MongoDB collection.
 /// </summary>
-/// <remarks>
-/// This class can be used with collections of any schema type, but requires you to provide schema information when getting a collection.
-/// </remarks>
 public sealed class MongoVectorStore : VectorStore
 {
     /// <summary>Metadata about vector store.</summary>
@@ -36,8 +33,8 @@ public sealed class MongoVectorStore : VectorStore
     /// <summary>
     /// Initializes a new instance of the <see cref="MongoVectorStore"/> class.
     /// </summary>
-    /// <param name="mongoDatabase"><see cref="IMongoDatabase"/> that can be used to manage the collections in MongoDB.</param>
-    /// <param name="options">Optional configuration options for this class.</param>
+    /// <param name="mongoDatabase">The database that holds the collections.</param>
+    /// <param name="options">Options for the vector store, or <see langword="null"/> to use the defaults.</param>
     public MongoVectorStore(IMongoDatabase mongoDatabase, MongoVectorStoreOptions? options = default)
     {
         Throw.IfNull(mongoDatabase);
@@ -126,6 +123,10 @@ public sealed class MongoVectorStore : VectorStore
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Returns the underlying <see cref="IMongoDatabase"/>, the <see cref="VectorStoreMetadata"/>, or this instance.
+    /// Keyed services are not supported.
+    /// </remarks>
     public override object? GetService(Type serviceType, object? serviceKey = null)
     {
         Throw.IfNull(serviceType);

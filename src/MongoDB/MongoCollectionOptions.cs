@@ -1,11 +1,12 @@
 // Copyright (c) Microsoft. All rights reserved.
 
 using Microsoft.Extensions.VectorData;
+using MongoDB.Driver;
 
 namespace MongoDB.VectorData;
 
 /// <summary>
-/// Options when creating a <see cref="MongoCollection{TKey, TRecord}"/>.
+/// Options for creating a <see cref="MongoCollection{TKey, TRecord}"/> or <see cref="MongoDynamicCollection"/>.
 /// </summary>
 public sealed class MongoCollectionOptions : VectorStoreCollectionOptions
 {
@@ -28,30 +29,45 @@ public sealed class MongoCollectionOptions : VectorStoreCollectionOptions
     }
 
     /// <summary>
-    /// Vector index name to use. If null, the default "vector_index" name will be used.
+    /// Gets or sets the name of the Atlas Vector Search index. Defaults to <c>vector_index</c>.
     /// </summary>
+    /// <remarks>
+    /// <see cref="VectorStoreCollection{TKey, TRecord}.EnsureCollectionExistsAsync"/> creates the index if no index with
+    /// this name exists. An existing index with this name is used as is, even if its definition differs from the model.
+    /// </remarks>
     public string VectorIndexName { get; set; } = MongoConstants.DefaultVectorIndexName;
 
     /// <summary>
-    /// Full text search index name to use. If null, the default "full_text_search_index" name will be used.
+    /// Gets or sets the name of the Atlas Search index used for the keyword part of hybrid search.
+    /// Defaults to <c>full_text_search_index</c>.
     /// </summary>
+    /// <remarks>
+    /// <see cref="VectorStoreCollection{TKey, TRecord}.EnsureCollectionExistsAsync"/> creates the index if no index with
+    /// this name exists and the model has full-text searchable properties. An existing index with this name is used as is.
+    /// </remarks>
     public string FullTextSearchIndexName { get; set; } = MongoConstants.DefaultFullTextSearchIndexName;
 
     /// <summary>
-    /// Number of max retries for vector collection operation.
+    /// Gets or sets the maximum number of times search-index creation, vector search, and hybrid search are retried
+    /// after a <see cref="MongoException"/>. Defaults to 5.
     /// </summary>
+    /// <remarks>
+    /// Atlas Search indexes are built asynchronously, so these operations can fail briefly after a collection is created.
+    /// </remarks>
     public int MaxRetries { get; set; } = 5;
 
     /// <summary>
-    /// Delay in milliseconds between retries for vector collection operation.
+    /// Gets or sets the delay, in milliseconds, between the retries controlled by <see cref="MaxRetries"/>. Defaults to 1000.
     /// </summary>
     public int DelayInMilliseconds { get; set; } = 1_000;
 
     /// <summary>
-    /// Number of nearest neighbors to use during the vector search.
-    /// Value must be less than or equal to 10000.
-    /// Recommended value should be higher than number of documents to return.
-    /// If not provided, "number of documents * 10" value will be used.
+    /// Gets or sets the number of nearest-neighbor candidates (<c>numCandidates</c>) Atlas Vector Search considers.
+    /// Defaults to <see langword="null"/>, which uses 10 times the number of results requested (skip + top).
     /// </summary>
+    /// <remarks>
+    /// Atlas requires a value no greater than 10,000 and no less than the number of results requested. Higher values
+    /// improve accuracy at the cost of latency.
+    /// </remarks>
     public int? NumCandidates { get; set; }
 }

@@ -22,10 +22,24 @@ using MEVD = Microsoft.Extensions.VectorData;
 namespace MongoDB.VectorData;
 
 /// <summary>
-/// Service for storing and retrieving vector records, that uses MongoDB as the underlying storage.
+/// A vector store collection backed by a MongoDB collection, using Atlas Vector Search for vector search and Atlas Search
+/// for the keyword part of hybrid search.
 /// </summary>
-/// <typeparam name="TKey">The data type of the record key. Must be <see cref="string"/>.</typeparam>
-/// <typeparam name="TRecord">The data model to use for adding, updating and retrieving data from storage.</typeparam>
+/// <remarks>
+/// <para>
+/// Records are stored as BSON documents, with the key in <c>_id</c>. <see cref="EnsureCollectionExistsAsync"/> creates the
+/// collection and any missing search indexes named by <see cref="MongoCollectionOptions.VectorIndexName"/> and
+/// <see cref="MongoCollectionOptions.FullTextSearchIndexName"/>. Search requires a deployment that supports Atlas Search,
+/// such as Atlas or Atlas Local.
+/// </para>
+/// <para>
+/// Filters support equality, comparison, <c>&amp;&amp;</c>, <c>||</c>, negation of those, and <c>Contains</c> on an inline
+/// collection. In vector and hybrid search they become Atlas Vector Search pre-filters, so the properties they use must be
+/// marked as indexed (<see cref="VectorStoreDataProperty.IsIndexed"/>).
+/// </para>
+/// </remarks>
+/// <typeparam name="TKey">The type of the record key: <see cref="string"/>, <see cref="Guid"/>, <see cref="ObjectId"/>, <see cref="int"/>, or <see cref="long"/>.</typeparam>
+/// <typeparam name="TRecord">The record type.</typeparam>
 #pragma warning disable CA1711 // Identifiers should not have incorrect suffix
 public class MongoCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRecord>, IKeywordHybridSearchable<TRecord>
     where TKey : notnull
@@ -92,9 +106,10 @@ public class MongoCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRecor
     /// <summary>
     /// Initializes a new instance of the <see cref="MongoCollection{TKey, TRecord}"/> class.
     /// </summary>
-    /// <param name="mongoDatabase"><see cref="IMongoDatabase"/> that can be used to manage the collections in MongoDB.</param>
-    /// <param name="name">The name of the collection that this <see cref="MongoCollection{TKey, TRecord}"/> will access.</param>
-    /// <param name="options">Optional configuration options for this class.</param>
+    /// <param name="mongoDatabase">The database that contains the collection.</param>
+    /// <param name="name">The name of the MongoDB collection.</param>
+    /// <param name="options">Options for the collection, or <see langword="null"/> to use the defaults.</param>
+    /// <exception cref="NotSupportedException"><typeparamref name="TKey"/> is not a supported key type, or <typeparamref name="TRecord"/> is <c>Dictionary&lt;string, object?&gt;</c> (use <see cref="MongoDynamicCollection"/>).</exception>
     [RequiresDynamicCode("This constructor is incompatible with NativeAOT. For dynamic mapping via Dictionary<string, object?>, instantiate MongoDynamicCollection instead.")]
     [RequiresUnreferencedCode("This constructor is incompatible with trimming. For dynamic mapping via Dictionary<string, object?>, instantiate MongoDynamicCollection instead.")]
     public MongoCollection(
@@ -612,6 +627,11 @@ public class MongoCollection<TKey, TRecord> : VectorStoreCollection<TKey, TRecor
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Returns the underlying <see cref="IMongoDatabase"/>, the underlying <see cref="IMongoCollection{TDocument}"/> of
+    /// <see cref="BsonDocument"/>, the <see cref="VectorStoreCollectionMetadata"/>, the <see cref="CollectionModel"/>, or this
+    /// instance. Keyed services are not supported.
+    /// </remarks>
     public override object? GetService(Type serviceType, object? serviceKey = null)
     {
         Throw.IfNull(serviceType);

@@ -15,16 +15,16 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// </summary>
 public static class MongoServiceCollectionExtensions
 {
-    private const string DynamicCodeMessage = "This method is incompatible with NativeAOT, consult the documentation for adding collections in a way that's compatible with NativeAOT.";
-    private const string UnreferencedCodeMessage = "This method is incompatible with trimming, consult the documentation for adding collections in a way that's compatible with NativeAOT.";
+    private const string DynamicCodeMessage = "This method is incompatible with NativeAOT. Use MongoDynamicCollection, or MongoVectorStore.GetDynamicCollection(), instead.";
+    private const string UnreferencedCodeMessage = "This method is incompatible with trimming. Use MongoDynamicCollection, or MongoVectorStore.GetDynamicCollection(), instead.";
 
     /// <summary>
     /// Registers a <see cref="MongoVectorStore"/> as <see cref="VectorStore"/>
     /// with <see cref="IMongoDatabase"/> retrieved from the dependency injection container.
     /// </summary>
     /// <inheritdoc cref="AddKeyedMongoVectorStore(IServiceCollection, object?, MongoVectorStoreOptions?, ServiceLifetime)"/>
-    [RequiresUnreferencedCode(DynamicCodeMessage)]
-    [RequiresDynamicCode(UnreferencedCodeMessage)]
+    [RequiresUnreferencedCode(UnreferencedCodeMessage)]
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddMongoVectorStore(
         this IServiceCollection services,
         MongoVectorStoreOptions? options = default,
@@ -35,13 +35,16 @@ public static class MongoServiceCollectionExtensions
     /// Registers a keyed <see cref="MongoVectorStore"/> as <see cref="VectorStore"/>
     /// with <see cref="IMongoDatabase"/> retrieved from the dependency injection container.
     /// </summary>
+    /// <remarks>
+    /// If the options don't set an embedding generator, an <see cref="IEmbeddingGenerator"/> registered in the container is used.
+    /// </remarks>
     /// <param name="services">The <see cref="IServiceCollection"/> to register the <see cref="MongoVectorStore"/> on.</param>
     /// <param name="serviceKey">The key with which to associate the vector store.</param>
-    /// <param name="options">Optional options to further configure the <see cref="MongoVectorStore"/>.</param>
+    /// <param name="options">Options for the <see cref="MongoVectorStore"/>, or <see langword="null"/> to use the defaults.</param>
     /// <param name="lifetime">The service lifetime for the store. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
-    /// <returns>Service collection.</returns>
-    [RequiresUnreferencedCode(DynamicCodeMessage)]
-    [RequiresDynamicCode(UnreferencedCodeMessage)]
+    /// <returns>The service collection, for chaining.</returns>
+    [RequiresUnreferencedCode(UnreferencedCodeMessage)]
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddKeyedMongoVectorStore(
         this IServiceCollection services,
         object? serviceKey,
@@ -69,8 +72,8 @@ public static class MongoServiceCollectionExtensions
     /// using the provided <paramref name="connectionString"/> and <paramref name="databaseName"/>.
     /// </summary>
     /// <inheritdoc cref="AddKeyedMongoVectorStore(IServiceCollection, object?, string, string, MongoVectorStoreOptions?, ServiceLifetime)"/>
-    [RequiresUnreferencedCode(DynamicCodeMessage)]
-    [RequiresDynamicCode(UnreferencedCodeMessage)]
+    [RequiresUnreferencedCode(UnreferencedCodeMessage)]
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddMongoVectorStore(
         this IServiceCollection services,
         string connectionString,
@@ -83,15 +86,23 @@ public static class MongoServiceCollectionExtensions
     /// Registers a keyed <see cref="MongoVectorStore"/> as <see cref="VectorStore"/>
     /// using the provided <paramref name="connectionString"/> and <paramref name="databaseName"/>.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A new <see cref="MongoClient"/> is created each time the store is created, so keep the default singleton lifetime.
+    /// </para>
+    /// <para>
+    /// If the options don't set an embedding generator, an <see cref="IEmbeddingGenerator"/> registered in the container is used.
+    /// </para>
+    /// </remarks>
     /// <param name="services">The <see cref="IServiceCollection"/> to register the <see cref="MongoVectorStore"/> on.</param>
     /// <param name="serviceKey">The key with which to associate the vector store.</param>
-    /// <param name="connectionString">Connection string required to connect to MongoDB.</param>
-    /// <param name="databaseName">Database name for MongoDB.</param>
-    /// <param name="options">Optional options to further configure the <see cref="MongoVectorStore"/>.</param>
+    /// <param name="connectionString">The MongoDB connection string.</param>
+    /// <param name="databaseName">The name of the database.</param>
+    /// <param name="options">Options for the <see cref="MongoVectorStore"/>, or <see langword="null"/> to use the defaults.</param>
     /// <param name="lifetime">The service lifetime for the store. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
-    /// <returns>Service collection.</returns>
-    [RequiresUnreferencedCode(DynamicCodeMessage)]
-    [RequiresDynamicCode(UnreferencedCodeMessage)]
+    /// <returns>The service collection, for chaining.</returns>
+    [RequiresUnreferencedCode(UnreferencedCodeMessage)]
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddKeyedMongoVectorStore(
         this IServiceCollection services,
         object? serviceKey,
@@ -123,15 +134,9 @@ public static class MongoServiceCollectionExtensions
     /// Registers a <see cref="MongoCollection{TKey, TRecord}"/> as <see cref="VectorStoreCollection{TKey, TRecord}"/>
     /// with <see cref="IMongoDatabase"/> retrieved from the dependency injection container.
     /// </summary>
-    /// <remarks>
-    /// Registers a <c>string</c>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, matching the
-    /// Microsoft.Extensions.VectorData dependency-injection convention. For a <c>Guid</c>, <c>ObjectId</c>,
-    /// <c>int</c>, or <c>long</c> key, resolve a <see cref="MongoVectorStore"/> and call its
-    /// <c>GetCollection&lt;TKey, TRecord&gt;</c> method instead.
-    /// </remarks>
-    /// <inheritdoc cref="AddKeyedMongoVectorStore(IServiceCollection, object?, MongoVectorStoreOptions?, ServiceLifetime)"/>
-    [RequiresUnreferencedCode(DynamicCodeMessage)]
-    [RequiresDynamicCode(UnreferencedCodeMessage)]
+    /// <inheritdoc cref="AddKeyedMongoCollection{TRecord}(IServiceCollection, object?, string, MongoCollectionOptions?, ServiceLifetime)"/>
+    [RequiresUnreferencedCode(UnreferencedCodeMessage)]
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddMongoCollection<TRecord>(
         this IServiceCollection services,
         string name,
@@ -145,20 +150,26 @@ public static class MongoServiceCollectionExtensions
     /// with <see cref="IMongoDatabase"/> retrieved from the dependency injection container.
     /// </summary>
     /// <remarks>
-    /// Registers a <c>string</c>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, matching the
-    /// Microsoft.Extensions.VectorData dependency-injection convention. For a <c>Guid</c>, <c>ObjectId</c>,
-    /// <c>int</c>, or <c>long</c> key, resolve a <see cref="MongoVectorStore"/> and call its
-    /// <c>GetCollection&lt;TKey, TRecord&gt;</c> method instead.
+    /// <para>
+    /// Registers a <see cref="string"/>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, and resolves
+    /// <see cref="VectorStoreCollection{TKey, TRecord}"/>, <see cref="IVectorSearchable{TRecord}"/>, and
+    /// <see cref="IKeywordHybridSearchable{TRecord}"/> to the same instance. For another key type, register a
+    /// <see cref="MongoVectorStore"/> and call <see cref="MongoVectorStore.GetCollection{TKey, TRecord}"/>.
+    /// </para>
+    /// <para>
+    /// If the options don't set an embedding generator, an <see cref="IEmbeddingGenerator"/> registered in the
+    /// container is used.
+    /// </para>
     /// </remarks>
     /// <typeparam name="TRecord">The type of the record.</typeparam>
     /// <param name="services">The <see cref="IServiceCollection"/> to register the <see cref="MongoCollection{TKey, TRecord}"/> on.</param>
     /// <param name="serviceKey">The key with which to associate the collection.</param>
     /// <param name="name">The name of the collection.</param>
-    /// <param name="options">Optional options to further configure the <see cref="MongoCollection{TKey, TRecord}"/>.</param>
-    /// <param name="lifetime">The service lifetime for the store. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
-    /// <returns>Service collection.</returns>
-    [RequiresUnreferencedCode(DynamicCodeMessage)]
-    [RequiresDynamicCode(UnreferencedCodeMessage)]
+    /// <param name="options">Options for the <see cref="MongoCollection{TKey, TRecord}"/>, or <see langword="null"/> to use the defaults.</param>
+    /// <param name="lifetime">The service lifetime for the collection. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
+    /// <returns>The service collection, for chaining.</returns>
+    [RequiresUnreferencedCode(UnreferencedCodeMessage)]
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddKeyedMongoCollection<TRecord>(
         this IServiceCollection services,
         object? serviceKey,
@@ -187,12 +198,6 @@ public static class MongoServiceCollectionExtensions
     /// Registers a <see cref="MongoCollection{TKey, TRecord}"/> as <see cref="VectorStoreCollection{TKey,TRecord}"/>
     /// using the provided <paramref name="connectionString"/> and <paramref name="databaseName"/>.
     /// </summary>
-    /// <remarks>
-    /// Registers a <c>string</c>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, matching the
-    /// Microsoft.Extensions.VectorData dependency-injection convention. For a <c>Guid</c>, <c>ObjectId</c>,
-    /// <c>int</c>, or <c>long</c> key, resolve a <see cref="MongoVectorStore"/> and call its
-    /// <c>GetCollection&lt;TKey, TRecord&gt;</c> method instead.
-    /// </remarks>
     /// <inheritdoc cref="AddKeyedMongoCollection{TRecord}(IServiceCollection, object?, string, string, string, MongoCollectionOptions?, ServiceLifetime)"/>
     [RequiresUnreferencedCode(UnreferencedCodeMessage)]
     [RequiresDynamicCode(DynamicCodeMessage)]
@@ -211,20 +216,29 @@ public static class MongoServiceCollectionExtensions
     /// using the provided <paramref name="connectionString"/> and <paramref name="databaseName"/>.
     /// </summary>
     /// <remarks>
-    /// Registers a <c>string</c>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, matching the
-    /// Microsoft.Extensions.VectorData dependency-injection convention. For a <c>Guid</c>, <c>ObjectId</c>,
-    /// <c>int</c>, or <c>long</c> key, resolve a <see cref="MongoVectorStore"/> and call its
-    /// <c>GetCollection&lt;TKey, TRecord&gt;</c> method instead.
+    /// <para>
+    /// A new <see cref="MongoClient"/> is created each time the collection is created, so keep the default singleton lifetime.
+    /// </para>
+    /// <para>
+    /// Registers a <see cref="string"/>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, and resolves
+    /// <see cref="VectorStoreCollection{TKey, TRecord}"/>, <see cref="IVectorSearchable{TRecord}"/>, and
+    /// <see cref="IKeywordHybridSearchable{TRecord}"/> to the same instance. For another key type, register a
+    /// <see cref="MongoVectorStore"/> and call <see cref="MongoVectorStore.GetCollection{TKey, TRecord}"/>.
+    /// </para>
+    /// <para>
+    /// If the options don't set an embedding generator, an <see cref="IEmbeddingGenerator"/> registered in the
+    /// container is used.
+    /// </para>
     /// </remarks>
     /// <typeparam name="TRecord">The type of the record.</typeparam>
     /// <param name="services">The <see cref="IServiceCollection"/> to register the <see cref="MongoCollection{TKey, TRecord}"/> on.</param>
     /// <param name="serviceKey">The key with which to associate the collection.</param>
     /// <param name="name">The name of the collection.</param>
-    /// <param name="connectionString">Connection string required to connect to MongoDB.</param>
-    /// <param name="databaseName">Database name for MongoDB.</param>
-    /// <param name="options">Optional options to further configure the <see cref="MongoCollection{TKey, TRecord}"/>.</param>
-    /// <param name="lifetime">The service lifetime for the store. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
-    /// <returns>Service collection.</returns>
+    /// <param name="connectionString">The MongoDB connection string.</param>
+    /// <param name="databaseName">The name of the database.</param>
+    /// <param name="options">Options for the <see cref="MongoCollection{TKey, TRecord}"/>, or <see langword="null"/> to use the defaults.</param>
+    /// <param name="lifetime">The service lifetime for the collection. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
+    /// <returns>The service collection, for chaining.</returns>
     [RequiresUnreferencedCode(UnreferencedCodeMessage)]
     [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddKeyedMongoCollection<TRecord>(
@@ -247,12 +261,6 @@ public static class MongoServiceCollectionExtensions
     /// Registers a <see cref="MongoCollection{TKey, TRecord}"/> as <see cref="VectorStoreCollection{TKey,TRecord}"/>
     /// using the provided <paramref name="connectionStringProvider"/> and <paramref name="databaseNameProvider"/>.
     /// </summary>
-    /// <remarks>
-    /// Registers a <c>string</c>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, matching the
-    /// Microsoft.Extensions.VectorData dependency-injection convention. For a <c>Guid</c>, <c>ObjectId</c>,
-    /// <c>int</c>, or <c>long</c> key, resolve a <see cref="MongoVectorStore"/> and call its
-    /// <c>GetCollection&lt;TKey, TRecord&gt;</c> method instead.
-    /// </remarks>
     /// <inheritdoc cref="AddKeyedMongoCollection{TRecord}(IServiceCollection, object?, string, Func{IServiceProvider, string}, Func{IServiceProvider, string}, Func{IServiceProvider, MongoCollectionOptions}?, ServiceLifetime)"/>
     [RequiresUnreferencedCode(UnreferencedCodeMessage)]
     [RequiresDynamicCode(DynamicCodeMessage)]
@@ -271,20 +279,29 @@ public static class MongoServiceCollectionExtensions
     /// using the provided <paramref name="connectionStringProvider"/> and <paramref name="databaseNameProvider"/>.
     /// </summary>
     /// <remarks>
-    /// Registers a <c>string</c>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, matching the
-    /// Microsoft.Extensions.VectorData dependency-injection convention. For a <c>Guid</c>, <c>ObjectId</c>,
-    /// <c>int</c>, or <c>long</c> key, resolve a <see cref="MongoVectorStore"/> and call its
-    /// <c>GetCollection&lt;TKey, TRecord&gt;</c> method instead.
+    /// <para>
+    /// A new <see cref="MongoClient"/> is created each time the collection is created, so keep the default singleton lifetime.
+    /// </para>
+    /// <para>
+    /// Registers a <see cref="string"/>-keyed <see cref="MongoCollection{TKey, TRecord}"/>, and resolves
+    /// <see cref="VectorStoreCollection{TKey, TRecord}"/>, <see cref="IVectorSearchable{TRecord}"/>, and
+    /// <see cref="IKeywordHybridSearchable{TRecord}"/> to the same instance. For another key type, register a
+    /// <see cref="MongoVectorStore"/> and call <see cref="MongoVectorStore.GetCollection{TKey, TRecord}"/>.
+    /// </para>
+    /// <para>
+    /// If the options don't set an embedding generator, an <see cref="IEmbeddingGenerator"/> registered in the
+    /// container is used.
+    /// </para>
     /// </remarks>
     /// <typeparam name="TRecord">The type of the record.</typeparam>
     /// <param name="services">The <see cref="IServiceCollection"/> to register the <see cref="VectorStoreCollection{TKey, TRecord}"/> on.</param>
     /// <param name="serviceKey">The key with which to associate the collection.</param>
     /// <param name="name">The name of the collection.</param>
-    /// <param name="connectionStringProvider">The connection string provider.</param>
-    /// <param name="databaseNameProvider">The database name provider.</param>
-    /// <param name="optionsProvider">Options provider to further configure the collection.</param>
-    /// <param name="lifetime">The service lifetime for the store. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
-    /// <returns>Service collection.</returns>
+    /// <param name="connectionStringProvider">A function that returns the MongoDB connection string.</param>
+    /// <param name="databaseNameProvider">A function that returns the name of the database.</param>
+    /// <param name="optionsProvider">A function that returns the options for the collection, or <see langword="null"/> to use the defaults.</param>
+    /// <param name="lifetime">The service lifetime for the collection. Defaults to <see cref="ServiceLifetime.Singleton"/>.</param>
+    /// <returns>The service collection, for chaining.</returns>
     [RequiresUnreferencedCode(UnreferencedCodeMessage)]
     [RequiresDynamicCode(DynamicCodeMessage)]
     public static IServiceCollection AddKeyedMongoCollection<TRecord>(
