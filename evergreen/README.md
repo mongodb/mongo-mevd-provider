@@ -15,7 +15,10 @@ It is modelled on the MongoDB EF Core provider's setup.
 | Package Push (myget) | Push to MyGet | manual, any commit |
 | SSDLC Reports | Papertrail trace, augmented SBOM, SSDLC compliance report | git tag only, after nuget push |
 
-Assemblies are **not** strong-named. Only the NuGet package is signed (Authenticode, via Garasign).
+Assemblies are strong-named with `MongoDB.Driver.snk`, the MongoDB C# driver's key, which is checked in (as Microsoft's
+[strong naming guidance](https://learn.microsoft.com/dotnet/standard/library-guidance/strong-naming) suggests for
+open-source libraries). Never change or remove this key: that changes the assembly identity and breaks compiled
+consumers. The NuGet package is additionally signed (Authenticode, via Garasign).
 
 ## Versioning and releasing
 

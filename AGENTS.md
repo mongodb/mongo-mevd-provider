@@ -29,6 +29,7 @@ The MongoDB provider for [Microsoft.Extensions.VectorData](https://learn.microso
 This is a **preview** package (`<Version>1.0.0-preview.1</Version>` in `src/MongoDB/MongoDB.csproj`). API surface is allowed to change, but every break should still be conscious — particularly anything in MEVD-abstraction overrides (whose shapes are dictated by MEVD itself), DI-extension signatures, public option-class properties / defaults, and observable BSON shape (storage names, key element name `_id`, vector serialization). Record every break in `docs/breaking-changes.md` (which is written relative to the previously published `Microsoft.SemanticKernel.Connectors.MongoDB` package, until this package has its own releases). Treat as breaks:
 
 - Adding or removing a target framework in `src/MongoDB/MongoDB.csproj`.
+- Changing or removing the strong-name key (`MongoDB.Driver.snk`, wired in `Directory.Build.props`) — it is part of the assembly identity.
 - Public API signature, default, or visibility changes on `MongoVectorStore`, `MongoCollection<TKey, TRecord>`, `MongoDynamicCollection`, `MongoVectorStoreOptions`, `MongoCollectionOptions`, `MongoServiceCollectionExtensions`.
 - Behavior changes that alter persisted-document shape: storage-name policy, the `_id` ↔ data-model-key mapping in `MongoMapper`, Guid representation (standard via the convention in `MongoMapper`), vector serialization shape.
 - Default-value changes in `MongoCollectionOptions` (`VectorIndexName`, `FullTextSearchIndexName`, `MaxRetries`, `DelayInMilliseconds`, `NumCandidates`).
