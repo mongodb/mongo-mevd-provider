@@ -9,7 +9,7 @@ You are the cross-cutting public-API / breaking-changes reviewer for the MongoDB
 
 ## Authoritative context
 
-Read root `AGENTS.md` first. The package is **preview** (`<Version>1.0.0-preview.1</Version>` in `src/MongoDB/MongoDB.csproj`) so the API surface is *allowed* to change — but every break should still be conscious, documented, and intentional. There is no `BREAKING-CHANGES.md` file in this repo (yet); call it out if a PR introduces a break and there's no commit-message or PR-description note explaining it.
+Read root `AGENTS.md` first. The package is **preview** (`<Version>1.0.0-preview.1</Version>` in `src/MongoDB/MongoDB.csproj`) so the API surface is *allowed* to change — but every break should still be conscious, documented, and intentional. Breaks are recorded in `docs/breaking-changes.md` (written relative to the published `Microsoft.SemanticKernel.Connectors.MongoDB` package); flag any PR that introduces a break without updating it.
 
 What counts as the public surface:
 

@@ -22,7 +22,7 @@ The MongoDB provider for [Microsoft.Extensions.VectorData](https://learn.microso
 ## Editing
 - All `src/` code obeys `<Nullable>enable</Nullable>` — annotate new types accordingly.
 - `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`: a new analyzer warning fails the build. If you must suppress, scope the suppression as narrowly as possible (file-level `#pragma warning disable X` with a matching `restore`, or a `[SuppressMessage]` with justification).
-- Conditional code across target frameworks uses the BCL-defined `NET` symbol (i.e. `#if NET` for `net8.0`/`net10.0`/`net11.0`, the implicit `else` covers `net472`). Patterns to watch for: `DateOnly` is gated `#if NET`; `connection.DisposeAsync` vs `connection.Dispose` likewise; `[ModuleInitializer]` is shimmed on the legacy targets via `src/LegacySupport/`.
+- Conditional code across target frameworks uses the BCL-defined `NET` symbol (i.e. `#if NET` for `net8.0`/`net10.0`/`net11.0`, the implicit `else` covers `net472`). Patterns to watch for: `DateOnly` is gated `#if NET`; `[ModuleInitializer]` is shimmed on the legacy targets via `src/LegacySupport/`.
 - AOT-compat: methods that use reflection-driven BSON serialization (`MongoCollection<TKey, TRecord>` non-dynamic ctor, `MongoVectorStore.GetCollection<TKey, TRecord>`, all `AddMongoCollection<TRecord>` and `AddMongoVectorStore` overloads, `MongoServiceCollectionExtensions` extension methods registering them) carry `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. The dynamic path (`MongoDynamicCollection` / `GetDynamicCollection`) is the trim-/AOT-safe alternative — do not add reflection without the attributes, and don't drop the attributes from existing methods.
 - Preserve any file BOM you find. New files don't need one.
 
@@ -31,12 +31,12 @@ This is a **preview** package (`<Version>1.0.0-preview.1</Version>` in `src/Mong
 
 - Adding or removing a target framework in `src/MongoDB/MongoDB.csproj`.
 - Changing or removing the strong-name key (`MongoDB.Driver.snk`, wired in `Directory.Build.props`) — it is part of the assembly identity.
-
-`AssemblyVersion` deliberately follows the package version (1.1.0 → 1.1.0.0), as in `MongoDB.Driver`; don't pin it to the major version. Pinning (as EF6 did with 6.0.0.0) avoids binding redirects on .NET Framework, but makes it impossible to tell which build is loaded and is a worse experience overall. .NET Framework consumers use binding redirects, which they already need for the driver.
 - Public API signature, default, or visibility changes on `MongoVectorStore`, `MongoCollection<TKey, TRecord>`, `MongoDynamicCollection`, `MongoVectorStoreOptions`, `MongoCollectionOptions`, `MongoServiceCollectionExtensions`.
 - Behavior changes that alter persisted-document shape: storage-name policy, the `_id` ↔ data-model-key mapping in `MongoMapper`, Guid representation (standard via the convention in `MongoMapper`), vector serialization shape.
 - Default-value changes in `MongoCollectionOptions` (`VectorIndexName`, `FullTextSearchIndexName`, `MaxRetries`, `DelayInMilliseconds`, `NumCandidates`).
 - `MongoConstants` values that escape into stored data or indexes — `DefaultVectorIndexName`, `DefaultFullTextSearchIndexName`, `MongoReservedKeyPropertyName`, `DefaultDistanceFunction`, `DefaultIndexKind`.
+
+`AssemblyVersion` deliberately follows the package version (1.1.0 → 1.1.0.0), as in `MongoDB.Driver`; don't pin it to the major version. Pinning (as EF6 did with 6.0.0.0) avoids binding redirects on .NET Framework, but makes it impossible to tell which build is loaded and is a worse experience overall. .NET Framework consumers use binding redirects, which they already need for the driver.
 
 ## Async conventions
 The provider implements MEVD's async surface (every `VectorStoreCollection<TKey, TRecord>` override is async). Library code uses `ConfigureAwait(false)` consistently — both for `Task`/`Task<T>` await and for `IAsyncEnumerable` (`await foreach (... in source.ConfigureAwait(false))`). `CancellationToken` flows from MEVD callers through to driver calls unchanged; new async methods must take a `CancellationToken` (annotated `[EnumeratorCancellation]` on async iterators) and pass it on.
@@ -50,18 +50,16 @@ The provider implements MEVD's async surface (every `VectorStoreCollection<TKey,
 
 ## Testing
 - **Unit tests** mock `IMongoCollection<BsonDocument>` / `IMongoDatabase` via Moq and assert mapper output, filter-translator BSON output, and DI-registration shape. No MongoDB connection required.
-- **Conformance tests** require an Atlas-search-capable cluster. `MongoTestEnvironment` (`test/MongoDB.ConformanceTests/Support/`) reads `MongoDB:ConnectionURL` from `testsettings.json` / `testsettings.development.json` / environment variables. If none is set, `MongoTestStore.StartAsync()` boots a `mongodb/mongodb-atlas-local:latest` container via `MongoDbAtlasBuilder` and reuses it for the test-process lifetime.
-- Atlas Search index builds are eventually consistent and Atlas Local's incremental indexing is unreliable. `MongoTestStore.WaitForDataAsync` drops + recreates the search indexes with fresh unique names per call, then polls `$listSearchIndexes` until queryable. See the conformance-tests `AGENTS.md` for the full flakiness mitigation story.
+- **Conformance tests** require an Atlas-search-capable cluster. `MongoTestEnvironment` (`test/MongoDB.ConformanceTests/Support/`) reads `MongoDB:ConnectionURL` from `testsettings.json` (none is committed), the gitignored `testsettings.development.json`, or environment variables. If none is set, `MongoTestStore.StartAsync()` boots a `mongodb/mongodb-atlas-local:latest` container via `MongoDbAtlasBuilder` and reuses it for the test-process lifetime.
+- Atlas Search index builds are eventually consistent, so the fixture rebuilds search indexes before querying; see "The search-index rebuild dance" in `test/MongoDB.ConformanceTests/AGENTS.md`.
+- The conformance project targets `net11.0`, plus `net472` on Windows only (`$(NetFrameworkTfm)` in `test/Directory.Build.props`); the unit-test project is `net11.0` only.
+- CI: GitHub Actions (`.github/workflows/Build.yml`) builds, runs both test projects on `net11.0`, and packs. Evergreen (`evergreen/evergreen.yml`, see `evergreen/README.md`) runs Windows (all TFMs) and Ubuntu conformance builds, and the tag-triggered signing and NuGet release.
 - The `Microsoft.Extensions.VectorData.ConformanceTests` package supplies most test classes; the project mostly provides MongoDB-specific fixture classes and a handful of MongoDB-only tests (`MongoBsonMappingTests`, `MongoIndexKindTests`, etc.).
-
-| Configuration | Environment variable / setting |
-|---|---|
-| Connect to specific MongoDB cluster | `MongoDB__ConnectionURL` env var **or** `MongoDB:ConnectionURL` in `testsettings(.development)?.json` |
-| Fall back to local Atlas container | (unset both above) — `MongoDbAtlasBuilder` spins `mongodb/mongodb-atlas-local:latest` |
 
 ## Commit and PR conventions
 - The `AssemblyName` and `RootNamespace` are both `MongoDB.VectorData` — keep `using` directives consistent.
-- This repo does not have a JIRA-prefix convention baked into commit messages (no equivalent of the EF-core provider's `EF-NNNN:` prefix). Match the existing branch naming if there is one on `main`; otherwise use a concise descriptive subject.
+- Issues are tracked in Jira's CSHARP project (see `CONTRIBUTING.md`).
+- No JIRA-prefix convention for commits (unlike the EF Core provider's `EF-NNNN:`). PRs are squash-merged with a concise descriptive subject; GitHub appends `(#N)`.
 
 ## Functional areas
 
@@ -74,6 +72,8 @@ The source tree is flat, so area boundaries are by file group rather than by dir
 | LINQ-filter translation & search-pipeline construction | `MongoFilterTranslator.cs`, `MongoCollectionSearchMapping.cs` | `search-reviewer` |
 | Public DI extensions & user-facing options | `MongoServiceCollectionExtensions.cs`, `MongoVectorStoreOptions.cs`, `MongoCollectionOptions.cs` | `public-api-reviewer` |
 | Conformance-test suite & MongoDB-specific test infra | `test/MongoDB.ConformanceTests/**` | `conformance-reviewer` |
+
+Build files (`src/MongoDB/MongoDB.csproj`, `Directory.Build.props`, `Directory.Packages.props`, `eng/`) have no area reviewer; the cross-cutting `mevd-conformance-reviewer` (TFMs, AOT/trim, signing) and `api-stability-reviewer` cover them.
 
 ## Cross-cutting reviewers
 

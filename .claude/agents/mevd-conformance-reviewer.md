@@ -36,6 +36,7 @@ The implicit `NET` define constant is true for `net8.0` / `net10.0` / `net11.0`;
   - `typeof(VectorStoreMetadata)` / `typeof(VectorStoreCollectionMetadata)` → return the metadata.
   - `typeof(IMongoDatabase)` → return the database.
   - `typeof(IMongoCollection<BsonDocument>)` (collection only) → return the driver collection.
+  - `typeof(CollectionModel)` (collection only) → return the built model.
   - `serviceType.IsInstanceOfType(this)` → return `this`.
   - Anything else → null.
   - **Don't add unbounded returns** (e.g. arbitrary attribute lookups). The set should be deliberate.
@@ -57,9 +58,8 @@ The implicit `NET` define constant is true for `net8.0` / `net10.0` / `net11.0`;
 
 - **`#if NET` / `#else` discipline.** The runtime-current build (`net8.0` / `net10.0` / `net11.0`) uses modern BCL features; `net472` needs shims or workarounds:
   - `DateOnly` is `#if NET` everywhere it appears (`MongoFilterTranslator`'s rejection list, `MongoModelBuilder.IsDataPropertyTypeValid`'s message string, `MongoDynamicMapper.GetDataPropertyValue`'s switch arms, `MongoDataTypeTests` overrides).
-  - `connection.DisposeAsync()` (used in `VectorStoreErrorHandler`) is `#if NET`; the legacy targets fall back to `connection.Dispose()`.
   - `IAsyncEnumerable` round-trip patterns and `await using` work on `net472` via the shim package, but **be cautious about new BCL APIs** — anything added after `net8` needs a `#if NET9_0_OR_GREATER` / `NET10_0_OR_GREATER` guard (`net8.0` is a target) and anything not in `net472` needs `#if NET`.
-  - Conformance test overrides use `#if !NETFRAMEWORK` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains`) and `#if NET10_0_OR_GREATER` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains_with_null_comparer`) — the test project targets `net11.0` only, but it inherits from upstream MEVD test bases which are multi-targeted, so the test project still sees `NETFRAMEWORK` (when not built against it; just absent) and `NET10_0_OR_GREATER` markers.
+  - Conformance test overrides use `#if !NETFRAMEWORK` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains`) and `#if NET10_0_OR_GREATER` (e.g. `MongoFilterTests.Contains_with_MemoryExtensions_Contains_with_null_comparer`) — the conformance project also targets `net472` on Windows (`$(NetFrameworkTfm)` in `test/Directory.Build.props`), so those branches matter there; the unit-test project is `net11.0` only.
 - **AOT/trim attribution.**
   - `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]` on every reflection-driven entry point: `MongoCollection<TKey, TRecord>` public ctor pair (the typed ones — the `internal` ctor that takes a model factory doesn't need it because the factory is the caller's problem), `MongoVectorStore.GetCollection<TKey, TRecord>`, every `AddMongoVectorStore` / `AddMongoCollection<TRecord>` overload in `MongoServiceCollectionExtensions`.
   - **The dynamic path (`MongoDynamicCollection`, `MongoDynamicMapper`, `MongoVectorStore.GetDynamicCollection`) does *not* carry these attributes** — it's the AOT-safe alternative. Don't slap the attributes on it.

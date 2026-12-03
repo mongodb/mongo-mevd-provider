@@ -53,7 +53,7 @@ External references on Atlas semantics:
 ## Pass discipline
 
 - Emit at most 5 findings per pass; prioritize `[blocking]` > `[substantive]` > `[nit]`. If you have more than 5 candidates, drop the lowest-severity ones — do not pad the list with extra nits.
-- Do not run conformance tests in this pass (they need Docker / Atlas). For filter-translation changes, **the right fast check is the unit tests** — but this provider doesn't have dedicated `MongoFilterTranslator` unit tests today (the suite primarily exercises filters via `MongoFilterTests` conformance). If you need to verify expected MQL, tag it `[external-action]` and describe the conformance run.
+- Do not run conformance tests in this pass (they need Docker / Atlas). For filter-translation changes, **the right fast check is the unit tests** — but there are no dedicated `MongoFilterTranslator` unit tests today (filters are exercised by the `MongoFilterTests` conformance class). Pipeline construction does have unit tests: `test/MongoDB.UnitTests/MongoCollectionSearchMappingTests.cs` covers `GetHybridSearchPipeline`, including the 0.9/0.1 weighting. If you need to verify expected MQL, tag it `[external-action]` and describe the conformance run.
 
 ## Escalate to user (do not auto-approve) when
 

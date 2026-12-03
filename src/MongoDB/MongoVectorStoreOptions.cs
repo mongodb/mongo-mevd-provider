@@ -5,7 +5,7 @@ using Microsoft.Extensions.AI;
 namespace MongoDB.VectorData;
 
 /// <summary>
-/// Options when creating a <see cref="MongoVectorStore"/>
+/// Options for creating a <see cref="MongoVectorStore"/>.
 /// </summary>
 public sealed class MongoVectorStoreOptions
 {
@@ -22,7 +22,8 @@ public sealed class MongoVectorStoreOptions
     }
 
     /// <summary>
-    /// Gets or sets the default embedding generator to use when generating vectors embeddings with this vector store.
+    /// Gets or sets the default embedding generator for the collections this vector store creates. A generator set on a
+    /// vector property in the collection definition takes precedence.
     /// </summary>
     public IEmbeddingGenerator? EmbeddingGenerator { get; set; }
 }
