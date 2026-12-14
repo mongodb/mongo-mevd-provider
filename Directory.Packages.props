@@ -1,10 +1,22 @@
 <Project>
 
+  <PropertyGroup>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
   <ItemGroup Label="Runtime">
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.VectorData.Abstractions" Version="11.1.0" />
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+  </ItemGroup>
+
+  <!-- Transitive pins past GHSA-jhxf-6qff-p2jg / GHSA-mr7c-36pq-2g89 (fixed in 10.0.16 and 11.0.1; 11.x because Microsoft.Extensions.AI.Abstractions 11 requires System.Text.Json >= 11.0.0). NuGet audit
+       reports NU1903, which TreatWarningsAsErrors makes fatal. Drop once the driver/MEVD packages bring patched versions. -->
+  <ItemGroup Label="Security pins">
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageVersion Include="System.Formats.Cbor" Version="11.0.1" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Build">
